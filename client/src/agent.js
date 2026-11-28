@@ -1,7 +1,7 @@
 import { LOCATIONS, CATEGORIES, TYPES, STAGES, dzOf } from './data.js'
 
 // The brain of Charo. Pure logic: turn(state, text, ctx) returns what to say and what to do.
-// It understands commands and collects details itself, so it needs no server and no API key.
+// It understands commands and collects details itself, so it needs no AI service and no API key.
 
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
@@ -68,10 +68,10 @@ const FAQ = [
   [/how.*(post|publish|hire|recruit)/, () => "Employers post in three steps: basics, details, then review. Or just say “post a job” and I'll ask you a few questions and publish it.", ['Post a job']],
   [/how.*(sign ?up|register|create.*account|join)/, () => "Choose Sign up, pick “I'm looking for work” or “I'm hiring”, then enter your name, email and a password. Any Gmail works.", ['Sign up as job seeker', 'Sign up to hire']],
   [/how.*(log ?in|sign ?in)|can'?t log ?in|login (problem|issue)/, () => "Choose Log in, then pick the same account type you signed up with. Job seeker accounts only work under “I'm looking for work”, and hiring accounts only under “I'm hiring”.", ['Log in']],
-  [/forg[oe]t.*password|reset.*password|password/, () => "In this prototype passwords aren't stored or checked, so you can log in with your email and any password of eight or more characters. Please don't share passwords with me."],
+  [/forg[oe]t.*password|reset.*password|password/, () => "Passwords are stored securely (hashed) on the DrukLink server, so nobody can read them, me included. Password reset by email isn't set up yet; contact support if you're locked out. Please don't share passwords with me."],
   [/(discover|swipe)/, () => "Discover shows one job card at a time. Drag right to save it, or left to skip.", ['Open Discover']],
   [/(shortlist|stages?|status(es)?).*(work|mean)|what.*(shortlisted|stages)/, () => "Applications move through New, Shortlisted, Interview, then Accepted or Rejected. Employers drag cards between stages, and the applicant is notified each time."],
-  [/(privacy|my data|who can see|safe|secure)/, () => "Your profile is shared only with employers you apply to. In this prototype everything is kept in your own browser."],
+  [/(privacy|my data|who can see|safe|secure)/, () => "Your profile is shared only with employers you apply to, and only they can message you. Your password is stored hashed on the server."],
   [/(contact|support|phone|email us|help ?line|call)/, () => "You can reach the team at support@druklink.bt or +975 2 000 000, Monday to Friday, 9am to 5pm Bhutan time."],
   [/(resume|résumé|\bcv\b)/, () => "Add your résumé under Profile, as a PDF or Word file up to 5 MB. It's attached to your applications automatically.", ['Open profile']],
   [/(profile).*(complete|strength|improve|better)/, () => "Add a headline, at least three skills, a short introduction and a résumé. You can tell me, for example “add skill photography”.", ['Open profile']],

@@ -16,6 +16,8 @@ initSecret(DATA_DIR); load()
 
 const app = express()
 app.disable('x-powered-by')
+// Render (and most hosts) put a proxy in front: trust it so req.ip (used by the login limit) is the visitor's IP
+app.set('trust proxy', 1)
 app.use(express.json({ limit: '3mb' }))
 
 // ---------- helpers ----------
@@ -98,6 +100,7 @@ app.post('/api/auth/signup', r((req, res) => {
 app.post('/api/auth/logout', (req, res) => { setSession(req, res, null); res.json({ state: view(null) }) })
 
 // ---------- reading ----------
+app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.get('/api/state', (req, res) => res.json({ state: view(meOf(req)) }))
 
 app.get('/api/events', (req, res) => {

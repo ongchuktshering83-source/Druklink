@@ -31,6 +31,18 @@ npm run build   # builds the React app into client/dist
 npm start       # one Node process serves the site and the API on PORT (default 5300)
 ```
 
+## Deploy on Render
+
+The repo includes `render.yaml`, so Render can set everything up:
+
+1. Push this repo to GitHub.
+2. In Render, choose **New → Blueprint**, connect the repo and confirm. Render runs `npm ci && npm run build`, then `npm start`.
+3. Open the `.onrender.com` address Render gives you.
+
+Or set it up by hand as a **Web Service**: Runtime Node, Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/api/health`, and environment variables `NODE_VERSION=22` and `SECRET` (any long random text).
+
+**About saved data:** Render's free plan has no permanent disk, so the database resets to the demo data after each deploy or restart (free services also sleep after about 15 minutes idle). That's fine for showing the project. To keep real sign-ups, use a paid plan with a disk (see the commented lines in `render.yaml`) or move `server/src/db.js` to a hosted database.
+
 ## Demo accounts
 
 Every demo account uses the password **`Druk@2026`**.

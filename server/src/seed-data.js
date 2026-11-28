@@ -6,8 +6,7 @@ const j = (id, title, company, location, type, salary, category, applyBy, descri
   ({ id, title, company, location, type, salary, category, applyBy, description, requirements, status, providerId, views: 40 + id.length * 7 + title.length * 5 })
 
 const ago = (d, h = 11) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(h, 0, 0, 0); return Math.min(Date.now(), t.getTime()) }
-export const APP_DAYS = [5, 3, 1, 4, 0]
-export const seedLog = () => [[6, 'view', 'j1'], [5, 'view', 'j4'], [5, 'apply', 'j1'], [4, 'save', 'j4'], [3, 'view', 'j7'], [3, 'view', 'j9'], [2, 'view', 'j12'], [1, 'view', 'j3'], [1, 'view', 'j15'], [0, 'view', 'j2']].map(([d, k, job]) => ({ u: 'u1', k, job, at: ago(d) }))
+const seedLog = () => [[6, 'view', 'j1'], [5, 'view', 'j4'], [5, 'apply', 'j1'], [4, 'save', 'j4'], [3, 'view', 'j7'], [3, 'view', 'j9'], [2, 'view', 'j12'], [1, 'view', 'j3'], [1, 'view', 'j15'], [0, 'view', 'j2']].map(([d, k, job]) => ({ u: 'u1', k, job, at: ago(d) }))
 export const seed = () => ({
   log: seedLog(),
   users: [

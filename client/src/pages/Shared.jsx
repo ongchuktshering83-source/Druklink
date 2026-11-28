@@ -82,8 +82,8 @@ export function Inbox({ query }) {
 }
 
 const FAQ = {
-  seeker: [['How do I apply for a job?', 'Open any role, choose Apply now, add a short note and submit. Your profile goes with it.'], ['Is DrukLink free?', 'Yes for job seekers. Employers get 2 free posts a month.'], ['Who can see my details?', 'Only employers whose jobs you apply to.'], ['How do I delete my account?', "Contact support and we'll remove your data within 7 days."]],
-  provider: [['How do I post a job?', 'Choose Post a job, add the basics and details, review, then post.'], ['How many posts are free?', 'Every employer gets 2 free posts a month.'], ['How do I close a job?', 'Open Jobs, then choose Close on the role.'], ['How do I shortlist someone?', 'Open Applicants and drag their card to Shortlisted.']],
+  seeker: [['How do I apply for a job?', 'Open any role, choose Apply now, add a short note and submit. Your profile goes with it.'], ['Is DrukLink free?', 'Yes for job seekers. Registered companies and businesses post jobs for free. Guest hiring accounts can browse for free and pick a plan to post.'], ['Who can see my details?', 'Only employers whose jobs you apply to.'], ['How do I delete my account?', "Contact support and we'll remove your data within 7 days."]],
+  provider: [['How do I post a job?', 'Choose Post a job, add the basics and details, review, then post.'], ['Do I need a plan?', 'Companies and businesses with a registration or trade licence number post for free. Guest accounts need a plan (from Nu 1,000 a month) to post jobs, move applicants and send messages.'], ['How do I close a job?', 'Open Jobs, then choose Close on the role.'], ['How do I shortlist someone?', 'Open Applicants and drag their card to Shortlisted.']],
 }
 export function Help() {
   const { me, act } = useStore(), [m, setM] = useState('')

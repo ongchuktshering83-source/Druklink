@@ -1,0 +1,26 @@
+# Render Blueprint: in Render choose New > Blueprint and pick this repository.
+# One web service builds the React app and runs the Node server, which serves both the site and /api.
+services:
+  - type: web
+    name: druklink
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # signs login cookies; Render makes a random one
+      - key: SECRET
+        generateValue: true
+      # set to "false" when real people use the site, so nobody can wipe the data
+      - key: ALLOW_RESET
+        value: "true"
+    # The free plan has no permanent disk: server/data/db.json starts fresh (demo data) after every deploy or restart.
+    # To keep data, switch to a paid plan and uncomment this disk, then set DATA_DIR to its mount path.
+    # disk:
+    #   name: druklink-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # (and add under envVars:  - key: DATA_DIR  /  value: /var/data)
