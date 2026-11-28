@@ -1,0 +1,7 @@
+node_modules/
+client/dist/
+server/data/
+.env
+*.log
+.claude/
+DrukLink_Demo_Accounts.docx

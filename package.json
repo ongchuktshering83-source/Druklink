@@ -1,0 +1,14 @@
+{
+  "name": "druklink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DrukLink: jobs, internships and freelance work across Bhutan. React front end, Node.js back end.",
+  "workspaces": ["client", "server"],
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server"
+  },
+  "devDependencies": { "concurrently": "^9.2.0" }
+}
