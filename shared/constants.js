@@ -21,6 +21,10 @@ export const COLLEGES = [
   ['Other public institutes', ['Khesar Gyalpo University of Medical Sciences of Bhutan, Thimphu', 'Jigme Singye Wangchuck School of Law, Paro', 'Royal Institute of Management, Semtokha', 'Royal Institute for Tourism and Hospitality, Thimphu']],
   ['Private colleges', ['Royal Thimphu College, Thimphu', 'Norbuling Rigter College, Paro']],
 ]
+// Job seekers without a partner college can join as a guest (Independent Access) for a small one-time fee.
+// Their details go to the DrukLink centre, and they can log in only after paying.
+export const GUEST_FEE = 500
+export const EDUCATION = ['Class X', 'Class XII', 'Diploma', "Bachelor's degree", "Master's or higher", 'Studying outside Bhutan', 'Other']
 // Hiring accounts: what each kind must register with
 export const HIRERS = {
   company: { label: 'Company', name: 'Company name', reg: 'Company registration number', regHint: 'From the Office of the Registrar of Companies, MoICE', regEg: 'e.g. C20190123' },

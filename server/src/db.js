@@ -13,7 +13,7 @@ export const DEMO_PASSWORD = 'Druk@2026', DEMO_PASSKEY = 'DL-7KQ4-M2XP-9RTA'
 export function fresh() {
   const d = seed()
   d.users = d.users.map(u => ({ ...u, pw: hash(DEMO_PASSWORD), ...(u.passkey && { passkey: hash(DEMO_PASSKEY) }) }))
-  return { ...d, seen: {}, epoch: Date.now() }
+  return { ...d, seen: {}, centre: [], epoch: Date.now() }
 }
 
 let data
@@ -21,6 +21,7 @@ export function load() {
   fs.mkdirSync(DATA_DIR, { recursive: true })
   try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')) } catch { data = fresh(); write(); console.log('Created a new database with demo data at ' + FILE) }
   data.seen ||= {}
+  data.centre ||= [] // Independent Access sign-ups sent to the DrukLink centre
   return data
 }
 export const db = () => data
