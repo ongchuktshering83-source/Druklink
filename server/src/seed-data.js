@@ -2,7 +2,7 @@
 // Passwords here are placeholders; db.js replaces them with real scrypt hashes.
 const DEMO_PW = '(demo)'
 
-const j = (id, title, company, location, type, salary, category, applyBy, description, requirements, status = 'Live', providerId = 'x') =>
+const j = (id, title, company, location, type, salary, category, applyBy, description, requirements, status = 'Live', providerId = null) =>
   ({ id, title, company, location, type, salary, category, applyBy, description, requirements, status, providerId, views: 40 + id.length * 7 + title.length * 5 })
 
 const ago = (d, h = 11) => { const t = new Date(); t.setDate(t.getDate() - d); t.setHours(h, 0, 0, 0); return Math.min(Date.now(), t.getTime()) }
@@ -12,6 +12,11 @@ export const seed = () => ({
   users: [
     { id: 'u1', role: 'seeker', pw: DEMO_PW, college: 'College of Science and Technology, Phuentsholing', name: 'Tenzin Wangmo', email: 'tenzin@email.bt', headline: 'UI Designer · 3 yrs experience', location: 'Thimphu', skills: ['Figma', 'Research', 'Prototyping', 'Dzongkha'], about: 'I design calm, accessible interfaces for people across Bhutan.', resumeName: 'Tenzin_CV.pdf', saved: ['j4'], alerts: 'Daily' },
     { id: 'u2', role: 'seeker', pw: DEMO_PW, college: 'Royal Thimphu College, Thimphu', name: 'Ugyen', email: 'ugyen@gmail.com', headline: '', location: 'Thimphu', skills: ['Web design', 'React'], about: '', resumeName: '', saved: [], alerts: 'Daily' },
+    // the sample applicants are real accounts too, so employers can chat with them
+    { id: 's2', role: 'seeker', pw: DEMO_PW, college: 'Norbuling Rigter College, Paro', name: 'Karma Dorji', email: 'karma@email.bt', headline: 'Designer · 2 yrs experience', location: 'Paro', skills: ['Figma', 'Illustration'], about: '', resumeName: 'Karma_CV.pdf', saved: [], alerts: 'Daily' },
+    { id: 's3', role: 'seeker', pw: DEMO_PW, college: 'College of Science and Technology, Phuentsholing', name: 'Pema Lhamo', email: 'pema@email.bt', headline: 'Developer · 1 yr experience', location: 'Thimphu', skills: ['React', 'CSS', 'Node'], about: '', resumeName: 'Pema_CV.pdf', saved: [], alerts: 'Daily' },
+    { id: 's4', role: 'seeker', pw: DEMO_PW, college: 'Sherubtse College, Kanglung', name: 'Sonam Choden', email: 'sonam@email.bt', headline: 'Developer · 4 yrs experience', location: 'Bumthang', skills: ['React', 'TypeScript'], about: '', resumeName: 'Sonam_CV.pdf', saved: [], alerts: 'Daily' },
+    { id: 's5', role: 'seeker', pw: DEMO_PW, college: 'Gyalpozhing College of Information Technology, Mongar', name: 'Jigme Norbu', email: 'jigme@email.bt', headline: 'Final-year student', location: 'Mongar', skills: ['Figma', 'Photography'], about: '', resumeName: 'Jigme_CV.pdf', saved: [], alerts: 'Daily' },
     { id: 'p1', role: 'provider', pw: DEMO_PW, kind: 'company', regNo: 'C20190123', tpn: 'TTH10234', name: 'Thimphu Tech Hub', email: 'hr@thimphutech.bt', industry: 'Technology', location: 'Thimphu', teamSize: '24 employees', skills: ['Product', 'Design', 'Engineering'], about: 'We build digital products used across Bhutan.', saved: [] },
     { id: 'p2', role: 'provider', pw: DEMO_PW, kind: 'business', regNo: '1012345', name: 'Paro Valley Cafe', email: 'owner@parovalleycafe.bt', industry: 'Tourism', location: 'Paro', teamSize: '6 employees', skills: ['Hospitality', 'Barista'], about: 'A family cafe on Paro main street.', saved: [] },
     { id: 'p4', role: 'provider', pw: DEMO_PW, kind: 'guest', name: 'Dechen Pelden', email: 'dechen.guest@gmail.com', industry: 'Technology', location: 'Thimphu', teamSize: '', skills: [], about: '', saved: [] },
@@ -56,6 +61,6 @@ export const seed = () => ({
     { id: 'n4', to: 'p1', text: 'Product Design Intern closes on 19 Dec', when: 'Yesterday', read: true, href: '#/app/manage' },
   ],
   msgs: [
-    { id: 'm1', from: 'p1', to: 'u1', fromName: 'Thimphu Tech Hub', toName: 'Tenzin Wangmo', subject: 'Interview for UI Designer', body: 'Hi Tenzin, could you join us on Friday at 2pm at our Thimphu office?', date: '2026-11-24' },
+    { id: 'm1', from: 'p1', to: 'u1', fromName: 'Thimphu Tech Hub', toName: 'Tenzin Wangmo', subject: 'Interview for UI Designer', body: 'Hi Tenzin, could you join us on Friday at 2pm at our Thimphu office?', date: '2026-11-24', ts: new Date('2026-11-24T10:00').getTime() },
   ],
 })

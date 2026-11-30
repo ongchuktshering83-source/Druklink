@@ -4,10 +4,17 @@
   "private": true,
   "type": "module",
   "description": "DrukLink API: Node.js + Express, JSON file storage, live updates over Server-Sent Events",
-  "engines": { "node": ">=20.11" },
+  "engines": {
+    "node": ">=20.11"
+  },
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../shared src/index.js --port 5300",
     "start": "node src/index.js"
   },
-  "dependencies": { "express": "^5.1.0" }
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8"
+  }
 }

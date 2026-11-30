@@ -1,5 +1,6 @@
 # Render Blueprint: in Render choose New > Blueprint and pick this repository.
 # One web service builds the React app and runs the Node server, which serves both the site and /api.
+# Data is stored in Neon (PostgreSQL); you paste its connection string when Render asks for DATABASE_URL.
 services:
   - type: web
     name: druklink
@@ -17,10 +18,7 @@ services:
       # set to "false" when real people use the site, so nobody can wipe the data
       - key: ALLOW_RESET
         value: "true"
-    # The free plan has no permanent disk: server/data/db.json starts fresh (demo data) after every deploy or restart.
-    # To keep data, switch to a paid plan and uncomment this disk, then set DATA_DIR to its mount path.
-    # disk:
-    #   name: druklink-data
-    #   mountPath: /var/data
-    #   sizeGB: 1
-    # (and add under envVars:  - key: DATA_DIR  /  value: /var/data)
+      # Neon connection string. sync: false = Render asks you for it (it's secret, so it's not in this file)
+      - key: DATABASE_URL
+        sync: false
+    # All data lives in Neon, so the free plan (no disk) keeps sign-ups, jobs and chats across deploys and restarts.

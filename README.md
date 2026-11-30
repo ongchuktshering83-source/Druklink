@@ -4,11 +4,15 @@ Jobs, internships and freelance work across all twenty dzongkhags of Bhutan.
 College students find work and chat with employers; companies, businesses and guests post jobs and hire.
 
 - **Front end:** React 19 + Vite, Three.js (3D map of Bhutan), lucide icons
-- **Back end:** Node.js + Express, JSON file storage, live updates with Server-Sent Events
+- **Back end:** Node.js + Express, Sequelize on PostgreSQL ([Neon](https://neon.tech)), live updates with Server-Sent Events
 
 ## Run it
 
-Needs Node.js 20.11 or newer.
+Needs Node.js 20.11 or newer and a PostgreSQL database (a free Neon project works).
+
+1. Copy `server/.env.example` to `server/.env` and paste your Neon connection string as `DATABASE_URL`
+   (Neon dashboard → your project → **Connect** → copy the connection string).
+2. Install and start:
 
 ```bash
 npm install
@@ -19,10 +23,10 @@ Open http://localhost:5200. This starts two processes together:
 
 | Process | Port | What it does |
 |---|---|---|
-| `server` (Node.js API) | 5300 | `/api/*`, stores data in `server/data/db.json` |
+| `server` (Node.js API) | 5300 | `/api/*`, reads and writes the Postgres database |
 | `client` (Vite) | 5200 | the React app; forwards `/api` to the server |
 
-The first time the server starts it creates the database with demo data.
+On start the server creates any missing tables (`sequelize.sync()`), and loads the demo data if the database is empty.
 
 ### Production
 
@@ -36,12 +40,12 @@ npm start       # one Node process serves the site and the API on PORT (default 
 The repo includes `render.yaml`, so Render can set everything up:
 
 1. Push this repo to GitHub.
-2. In Render, choose **New → Blueprint**, connect the repo and confirm. Render runs `npm ci && npm run build`, then `npm start`.
+2. In Render, choose **New → Blueprint**, connect the repo. When Render asks for **`DATABASE_URL`**, paste the Neon connection string, then confirm. Render runs `npm ci && npm run build`, then `npm start`.
 3. Open the `.onrender.com` address Render gives you.
 
-Or set it up by hand as a **Web Service**: Runtime Node, Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/api/health`, and environment variables `NODE_VERSION=22` and `SECRET` (any long random text).
+Or set it up by hand as a **Web Service**: Runtime Node, Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/api/health`, and environment variables `NODE_VERSION=22`, `DATABASE_URL` (Neon connection string) and `SECRET` (any long random text).
 
-**About saved data:** Render's free plan has no permanent disk, so the database resets to the demo data after each deploy or restart (free services also sleep after about 15 minutes idle). That's fine for showing the project. To keep real sign-ups, use a paid plan with a disk (see the commented lines in `render.yaml`) or move `server/src/db.js` to a hosted database.
+**About saved data:** everything is stored in Neon, so sign-ups, jobs and chats survive deploys and restarts, even on Render's free plan. Free Render services sleep after about 15 minutes idle, so the first visit after a break takes up to a minute.
 
 ## Demo accounts
 
@@ -55,10 +59,25 @@ Every demo account uses the password **`Druk@2026`**.
 | Business | `owner@parovalleycafe.bt` | Paro Valley Cafe, trade licence 1012345 |
 | Guest (no plan) | `dechen.guest@gmail.com` | Can browse only |
 | Guest (Pro plan) | `kinley.pro@gmail.com` | Also needs passkey `DL-7KQ4-M2XP-9RTA` |
+| Sample applicants | `karma@email.bt`, `pema@email.bt`, `sonam@email.bt`, `jigme@email.bt` | Job seekers who applied to Thimphu Tech Hub |
 
 Profile → **Reset demo data** puts everything back. Set `ALLOW_RESET=false` to turn that off on a real server.
 
 All names, registration numbers and payments are made up. Payment is simulated: no money moves.
+
+## Database
+
+| Table | Holds | Foreign keys |
+|---|---|---|
+| `users` | job seekers and hiring accounts (password and passkey stored as scrypt hashes) | |
+| `jobs` | job posts | `provider_id` → users |
+| `applications` | applications and their stage | `job_id` → jobs, `seeker_id` → users |
+| `messages` | chat messages and photos | `from_id` → users |
+| `notifications` | the bell list | `to_id` → users |
+| `activity` | job views, saves and applies (for the charts) | `user_id` → users |
+| `chat_seen` | when each person last opened each chat | `user_id` → users |
+
+All foreign keys use `ON DELETE CASCADE`, so deleting a job also deletes its applications.
 
 ## Project layout
 
@@ -69,8 +88,10 @@ client/            React app (Vite)
   src/scene.js     3D map (border: Natural Earth, public domain; terrain is stylised)
 server/
   src/index.js     Express routes
+  src/config/db.js Sequelize connection (DATABASE_URL, SSL for Neon)
+  src/models/      tables: users, jobs, applications, messages, notifications, activity, chat_seen
+  src/db.js        connect, create tables, load or reset demo data
   src/auth.js      scrypt password/passkey hashing, signed HttpOnly session cookie
-  src/db.js        JSON file database (writes atomically)
   src/seed-data.js demo jobs, people and messages
 shared/            used by both: colleges, plans, dzongkhags, chat rules
 ```
@@ -105,13 +126,13 @@ All routes are under `/api`. Logged-in requests use the `dl` cookie (HttpOnly, S
 
 | Name | Default | |
 |---|---|---|
+| `DATABASE_URL` | (required) | PostgreSQL connection string, e.g. from Neon |
 | `PORT` | 5300 | server port in production |
-| `DATA_DIR` | `server/data` | where `db.json` and the session secret are kept |
+| `DATA_DIR` | `server/data` | where the session secret is kept when `SECRET` isn't set |
 | `SECRET` | generated once | signs session cookies; set it on a real server |
 | `ALLOW_RESET` | `true` | `false` disables Reset demo data |
 
 ## Limits
 
-- The JSON file database suits a class project or small pilot. For more users, move `server/src/db.js` to MySQL or Postgres.
-- Photos are stored inside the database as text; large volumes need file storage.
+- Photos are stored inside the database as text; large volumes need file storage (e.g. Cloudinary or S3).
 - Payments are simulated; connect a real gateway in the `/subscribe` route.
