@@ -29,7 +29,8 @@ export function StoreProvider({ children }) {
     refresh()
     const es = new EventSource('/api/events')
     let t; es.addEventListener('change', () => { clearTimeout(t); t = setTimeout(refresh, 80) })
-    es.onopen = () => setOffline(false)
+    // (re)connected, e.g. the server just started or woke up: load fresh data and clear the offline banner
+    es.onopen = () => refresh()
     return () => { es.close(); clearTimeout(t) }
   }, [refresh])
 
