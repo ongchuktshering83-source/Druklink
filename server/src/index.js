@@ -5,7 +5,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { load, db, save, flush, replace, fresh, DATA_DIR } from './db.js'
 import { hash, check, initSecret, userIdOf, setSession, newPasskey, normKey } from './auth.js'
-import { COLLEGES, HIRERS, PLANS, PAY_APPS, LOCATIONS, CATEGORIES, TYPES, STAGES, GUEST_FEE, EDUCATION } from '../../shared/constants.js'
+import { COLLEGES, HIRERS, PLANS, PAY_APPS, LOCATIONS, CATEGORIES, TYPES, STAGES } from '../../shared/constants.js'
 import { contactsOf } from '../../shared/chat.js'
 
 // --port wins (used by npm run dev), then PORT (set by most hosts), then 5300
@@ -28,7 +28,7 @@ const COLLEGE_LIST = COLLEGES.flatMap(([, cs]) => cs)
 const meOf = req => { const id = userIdOf(req); return id ? db().users.find(u => u.id === id) || null : null }
 const need = (req, role) => { const me = meOf(req); if (!me) throw fail(401, 'Please log in.'); if (role && me.role !== role) throw fail(403, role === 'seeker' ? 'Only job seekers can do that.' : 'Only hiring accounts can do that.'); return me }
 // a guest without a plan can browse but not act
-const paid = me => { if (me.kind === 'guest' && !me.plan && !me.fee) throw fail(402, 'Pick a plan to do that. Guest accounts can only browse.') }
+const paid = me => { if (me.kind === 'guest' && !me.plan) throw fail(402, 'Pick a plan to do that. Guest accounts can only browse.') }
 const pushNote = (to, text, href, extra = {}) => db().notes.unshift({ id: uid('n'), to, text, when: 'Just now', read: false, href, ...extra })
 const logIt = (u, k, job) => { const d = db(); d.log.push({ u, k, job, at: Date.now() }); if (d.log.length > 1500) d.log.splice(0, d.log.length - 1500) }
 
@@ -64,8 +64,6 @@ app.post('/api/auth/login', r((req, res) => {
   if (!u && other) throw fail(400, other.role === 'seeker' ? "This is a job seeker account. Choose I'm looking for work to log in." : "This is a hiring account. Choose I'm hiring to log in.")
   if (!u) throw fail(400, 'No account uses that email yet. Sign up with it below.')
   if (!check(String(req.body.password || ''), u.pw)) throw fail(400, 'That password is not right. Check it and try again.')
-  // guest job seekers can log in only after paying the Independent Access fee
-  if (u.role === 'seeker' && u.kind === 'guest' && !u.fee) return res.json({ need: 'payment', fee: GUEST_FEE })
   if (u.passkey) {
     if (!req.body.passkey) return res.json({ need: 'passkey' })
     if (!check(normKey(req.body.passkey), u.passkey)) throw fail(400, 'That passkey is not right. It looks like DL-XXXX-XXXX-XXXX.')
@@ -83,23 +81,6 @@ app.post('/api/auth/signup', r((req, res) => {
   const taken = d.users.find(u => u.email.toLowerCase() === email.toLowerCase())
   if (taken) throw fail(409, `That email already has a ${taken.role === 'seeker' ? 'job seeker' : 'hiring'} account. Log in with it, or use another email.`)
   const u = { id: uid('u'), role, name, email, pw: hash(password), headline: '', location: 'Thimphu', skills: [], about: '', resumeName: '', saved: [], alerts: 'Daily', industry: 'Technology', teamSize: '' }
-  if (role === 'seeker' && b.kind === 'guest') {
-    // Independent Access: no partner college. Details go to the DrukLink centre; the account opens after the fee is paid.
-    const cid = str(b.cid, 20).replace(/\s/g, ''), phone = str(b.phone, 20).replace(/[\s-]/g, ''), education = str(b.education, 60), about = str(b.about, 400)
-    const skills = [...new Set(str(b.skills, 300).split(',').map(s => str(s, 24)).filter(Boolean))].slice(0, 8)
-    if (!/^\d{11}$/.test(cid)) throw fail(400, 'CID number: use the 11 digits on your citizenship ID card.')
-    if (d.users.some(x => x.guest?.cid === cid)) throw fail(409, 'That CID number is already registered. Log in instead.')
-    if (!/^(17|77|16)\d{6}$/.test(phone)) throw fail(400, 'Phone: use your 8-digit mobile number, starting with 17, 77 or 16.')
-    if (!LOCATIONS.includes(b.location) || b.location === 'Remote') throw fail(400, 'Choose the dzongkhag you live in.')
-    if (!EDUCATION.includes(education)) throw fail(400, 'Choose your highest education.')
-    if (!skills.length) throw fail(400, 'Add at least one skill.')
-    Object.assign(u, { kind: 'guest', location: b.location, skills, about, headline: 'Independent · ' + education, guest: { cid, phone, education }, fee: null })
-    d.users.push(u)
-    d.centre ||= []
-    d.centre.unshift({ id: uid('g'), userId: u.id, name, email, cid, phone, location: u.location, education, skills, about, fee: GUEST_FEE, status: 'Awaiting payment', at: new Date().toISOString() })
-    console.log(`[DrukLink centre] New Independent Access sign-up: ${name} <${email}>, awaiting payment`)
-    changed(); return res.status(201).json({ need: 'payment', fee: GUEST_FEE })
-  }
   if (role === 'seeker') {
     const college = str(b.college); if (!COLLEGE_LIST.includes(college)) throw fail(400, 'Choose your college from the list.')
     const town = LOCATIONS.find(l => college.endsWith(', ' + l))
@@ -114,23 +95,6 @@ app.post('/api/auth/signup', r((req, res) => {
     }
   }
   d.users.push(u); setSession(req, res, u.id); changed(); res.status(201).json({ state: view(u) })
-}))
-
-// A guest job seeker pays the Independent Access fee (with email and password, since they can't log in yet), then is logged in.
-app.post('/api/auth/guest-fee', r((req, res) => {
-  limit(req)
-  const email = str(req.body.email).toLowerCase(), d = db()
-  const u = d.users.find(u => u.email.toLowerCase() === email && u.role === 'seeker' && u.kind === 'guest')
-  if (!u || !check(String(req.body.password || ''), u.pw)) throw fail(400, 'Check your email and password, then try again.')
-  if (!u.fee) {
-    const paidWith = PAY_APPS.includes(req.body.paidWith) ? req.body.paidWith : PAY_APPS[0]
-    // Payment is simulated in this prototype. Connect a real gateway here.
-    u.fee = { price: GUEST_FEE, paidWith, ref: 'DL-PAY-' + Date.now().toString(36).toUpperCase(), at: new Date().toISOString().slice(0, 10) }
-    const c = (d.centre || []).find(x => x.userId === u.id)
-    if (c) Object.assign(c, { status: 'Paid', paidWith, ref: u.fee.ref, paidAt: u.fee.at })
-    console.log(`[DrukLink centre] ${u.name} <${u.email}> paid the Independent Access fee (${u.fee.ref})`)
-  }
-  setSession(req, res, u.id); changed(); res.json({ state: view(u) })
 }))
 
 app.post('/api/auth/logout', (req, res) => { setSession(req, res, null); res.json({ state: view(null) }) })

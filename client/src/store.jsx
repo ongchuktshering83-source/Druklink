@@ -36,7 +36,7 @@ export function StoreProvider({ children }) {
 
   const me = s.users.find(u => u.id === s.me) || null
   // a guest without a plan can look around but not post, edit, move applicants or message
-  const locked = !!me && me.role === 'provider' && me.kind === 'guest' && !me.plan
+  const locked = !!me && me.kind === 'guest' && !me.plan
 
   const act = useMemo(() => {
     // run a request; the server answers with this person's fresh view of the data
@@ -52,20 +52,14 @@ export function StoreProvider({ children }) {
     const gate = fn => (...a) => { if (locked) { setUpsell(true); return null } return fn(...a) }
     return {
       say, refresh,
-      // returns an error message, 'PASSKEY' when a subscribed guest still needs to type it,
-      // 'PAYMENT' when a guest job seeker hasn't paid the Independent Access fee yet, or nothing when logged in
+      // returns an error message, 'PASSKEY' when a subscribed guest still needs to type it, or nothing when logged in
       login: async (email, role, password, passkey) => {
-        try { const d = await api('/auth/login', { email, role, password, passkey: passkey || undefined }); if (d.need === 'passkey') return 'PASSKEY'; if (d.need === 'payment') return 'PAYMENT'; set(d.state); location.hash = '#/app' }
+        try { const d = await api('/auth/login', { email, role, password, passkey: passkey || undefined }); if (d.need === 'passkey') return 'PASSKEY'; set(d.state); location.hash = '#/app' }
         catch (e) { return e.message }
       },
-      // extra: college for seekers (or kind 'guest' with cid, phone, location, education, skills, about); kind, regNo, tpn and location for hiring accounts
+      // extra: college for seekers; kind, regNo, tpn and location for hiring accounts
       signup: async (name, email, role, password, extra = {}) => {
-        try { const d = await api('/auth/signup', { name, email, role, password, ...extra }); if (d.need === 'payment') return 'PAYMENT'; set(d.state); location.hash = '#/app' }
-        catch (e) { return e.message }
-      },
-      // guest job seeker pays the Independent Access fee, then is logged in. Returns an error message or nothing.
-      payFee: async (email, password, paidWith) => {
-        try { const d = await api('/auth/guest-fee', { email, password, paidWith }); set(d.state); location.hash = '#/app' }
+        try { const d = await api('/auth/signup', { name, email, role, password, ...extra }); set(d.state); location.hash = '#/app' }
         catch (e) { return e.message }
       },
       logout: async () => { await run('/auth/logout', {}); location.hash = '#/' },
