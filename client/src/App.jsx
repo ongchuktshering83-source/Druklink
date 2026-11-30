@@ -3,7 +3,6 @@ import { useStore, useRoute } from './store'
 import Landing from './pages/Landing'
 import Auth from './pages/Auth'
 import Portal from './pages/Portal'
-import Agent from './Charo'
 import { Check, AlertCircle } from 'lucide-react'
 
 export default function App() {
@@ -19,5 +18,5 @@ export default function App() {
   else if (r.startsWith('/app') && me) page = <Portal route={r} />
   else if (r.startsWith('/login') || r.startsWith('/signup') || r.startsWith('/app')) page = <Auth route={r} />
   else page = <Landing />
-  return <>{offline && <p className="offline" role="alert">Can't reach the DrukLink server. Changes won't be saved until it's back.</p>}{page}<Agent /><div className="toasts" ref={pop} popover="manual" role="status" aria-live="polite">{toast && <div key={toast.id} className={'toast' + (toast.bad ? ' bad' : '')}>{toast.bad ? <AlertCircle size={17} /> : <Check size={17} />}{toast.text}</div>}</div></>
+  return <>{offline && <p className="offline" role="alert">Can't reach the DrukLink server. Changes won't be saved until it's back.</p>}{page}<div className="toasts" ref={pop} popover="manual" role="status" aria-live="polite">{toast && <div key={toast.id} className={'toast' + (toast.bad ? ' bad' : '')}>{toast.bad ? <AlertCircle size={17} /> : <Check size={17} />}{toast.text}</div>}</div></>
 }

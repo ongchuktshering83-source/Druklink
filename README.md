@@ -67,7 +67,6 @@ client/            React app (Vite)
   src/pages/       Landing, Auth, Portal, Seeker, Provider, Profile, Plans, Shared (Inbox, Help)
   src/store.jsx    talks to the API, keeps the data this person may see, live updates
   src/scene.js     3D map (border: Natural Earth, public domain; terrain is stylised)
-  src/agent.js     Charo, the built-in assistant (rule-based, no API key)
 server/
   src/index.js     Express routes
   src/auth.js      scrypt password/passkey hashing, signed HttpOnly session cookie
