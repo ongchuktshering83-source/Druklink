@@ -43,33 +43,43 @@ const logIt = (u, k, job) => Activity.create({ u, k, job, at: Date.now() })
 // newest first; demo rows are all inserted together, so fall back to n1 < n2 < n10 order
 const newest = [[sequelize.fn('date_trunc', 'second', sequelize.col('created_at')), 'DESC'], [sequelize.fn('length', sequelize.col('id')), 'ASC'], ['id', 'ASC']]
 
+// Queries for one person, written so they can all run at the same time (one round trip to the database).
+// The database may be far away (Neon in another country), so fewer round trips matters more than fewer queries.
+const q = me => {
+  const id = sequelize.escape(me.id)
+  const myJobs = sequelize.literal(`(SELECT id FROM jobs WHERE provider_id = ${id})`)
+  // people this person may chat with: the other side of their applications, plus anyone in their messages
+  const people = sequelize.literal(me.role === 'seeker'
+    ? `(SELECT provider_id FROM jobs WHERE id IN (SELECT job_id FROM applications WHERE seeker_id = ${id}) UNION SELECT from_id FROM messages WHERE to_id = ${id} UNION SELECT to_id FROM messages WHERE from_id = ${id})`
+    : `(SELECT seeker_id FROM applications WHERE job_id IN (SELECT id FROM jobs WHERE provider_id = ${id}) UNION SELECT from_id FROM messages WHERE to_id = ${id} UNION SELECT to_id FROM messages WHERE from_id = ${id})`)
+  return {
+    apps: () => Application.findAll({ where: me.role === 'seeker' ? { seekerId: me.id } : { jobId: { [Op.in]: myJobs } }, order: [['at', 'DESC']] }),
+    msgs: () => Message.findAll({ where: { [Op.or]: [{ from: me.id }, { to: me.id }] }, order: [['ts', 'DESC']] }),
+    people: () => User.findAll({ where: { id: { [Op.in]: people } }, attributes: ['id', 'name', 'role', 'email'] }),
+  }
+}
+const allJobs = async () => (await Job.findAll({ order: newest })).map(plain)
+
 // the jobs, applications and messages one person is involved in
 async function scope(me) {
-  const jobs = (await Job.findAll({ order: newest })).map(plain)
-  if (!me) return { jobs }
-  const mine = jobs.filter(j => j.providerId === me.id).map(j => j.id)
-  const [apps, msgs] = await Promise.all([
-    Application.findAll({ where: me.role === 'seeker' ? { seekerId: me.id } : { jobId: mine }, order: [['at', 'DESC']] }),
-    Message.findAll({ where: { [Op.or]: [{ from: me.id }, { to: me.id }] }, order: [['ts', 'DESC']] }),
-  ])
+  const s = q(me), [jobs, apps, msgs] = await Promise.all([allJobs(), s.apps(), s.msgs()])
   return { jobs, apps: apps.map(plain), msgs: msgs.map(plain) }
 }
 
 // What one person is allowed to see. Never sends password or passkey hashes.
 async function view(meRow) {
-  const me = plain(meRow), { jobs, apps, msgs } = await scope(me)
-  if (!me) return { me: null, users: [], jobs, apps: [], msgs: [], notes: [], log: [], seen: {} }
-  const contacts = contactsOf({ me, apps, jobs, msgs })
-  const ids = [...contacts.keys()].filter(id => !id.startsWith('co:'))
-  const [people, notes, log, seen] = await Promise.all([
-    ids.length ? User.findAll({ where: { id: ids }, attributes: ['id', 'name', 'role', 'email'] }) : [],
+  const me = plain(meRow)
+  if (!me) return { me: null, users: [], jobs: await allJobs(), apps: [], msgs: [], notes: [], log: [], seen: {} }
+  const s = q(me)
+  const [jobs, apps, msgs, people, notes, log, seen] = await Promise.all([
+    allJobs(), s.apps(), s.msgs(), s.people(),
     Notification.findAll({ where: { to: me.id }, order: newest, limit: 100 }),
-    Activity.findAll({ where: { u: me.id }, order: [['at', 'ASC']], limit: 1500 }),
+    Activity.findAll({ where: { u: me.id }, order: [['at', 'ASC']] }),
     ChatSeen.findAll({ where: { userId: me.id } }),
   ])
   const { password, passkey, ...self } = me
   return {
-    me: me.id, users: [{ ...self, hasPasskey: !!passkey }, ...people.map(plain)], jobs, apps, msgs,
+    me: me.id, users: [{ ...self, hasPasskey: !!passkey }, ...people.map(plain).filter(u => u.id !== me.id)], jobs, apps: apps.map(plain), msgs: msgs.map(plain),
     notes: notes.map(plain), log: log.map(plain), seen: { [me.id]: Object.fromEntries(seen.map(s => [s.otherId, s.at])) },
   }
 }
