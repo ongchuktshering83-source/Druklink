@@ -95,6 +95,16 @@ export const ChatSeen = sequelize.define('ChatSeen', {
   at: { type: BIGINT, allowNull: false },
 }, { tableName: 'chat_seen', underscored: true, timestamps: false })
 
+// "Forgot password" codes: one open 6-digit code per account, stored as a salted scrypt hash like passwords.
+// A separate table (not columns on users) so sequelize.sync() can add it to databases that already exist.
+export const ResetCode = sequelize.define('ResetCode', {
+  userId: { type: STRING(40), primaryKey: true, references: userRef, onDelete: 'CASCADE' },
+  codeHash: { type: STRING(200), allowNull: false },
+  expiresAt: { type: BIGINT, allowNull: false },
+  createdAt: { type: BIGINT, allowNull: false },
+  tries: { type: INTEGER, defaultValue: 0 }, // wrong guesses; the code is thrown away after 5
+}, { tableName: 'reset_codes', underscored: true, timestamps: false })
+
 // relationships (the foreign keys above enforce them in Postgres; these let Sequelize know about them)
 User.hasMany(Job, { foreignKey: 'providerId', constraints: false })
 Job.hasMany(Application, { foreignKey: 'jobId', constraints: false })

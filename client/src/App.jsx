@@ -16,7 +16,7 @@ export default function App() {
   // wait for the first answer from the server so a reload on #/app doesn't flash the login page
   if (!ready) page = <div className="boot" aria-busy="true" />
   else if (r.startsWith('/app') && me) page = <Portal route={r} />
-  else if (r.startsWith('/login') || r.startsWith('/signup') || r.startsWith('/app')) page = <Auth route={r} />
+  else if (['/login', '/signup', '/app', '/forgot'].some(p => r.startsWith(p))) page = <Auth route={r} />
   else page = <Landing />
   return <>{offline && <p className="offline" role="alert">Can't reach the DrukLink server. Changes won't be saved until it's back.</p>}{page}<div className="toasts" ref={pop} popover="manual" role="status" aria-live="polite">{toast && <div key={toast.id} className={'toast' + (toast.bad ? ' bad' : '')}>{toast.bad ? <AlertCircle size={17} /> : <Check size={17} />}{toast.text}</div>}</div></>
 }

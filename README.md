@@ -43,9 +43,29 @@ The repo includes `render.yaml`, so Render can set everything up:
 2. In Render, choose **New → Blueprint**, connect the repo. When Render asks for **`DATABASE_URL`**, paste the Neon connection string, then confirm. Render runs `npm ci && npm run build`, then `npm start`.
 3. Open the `.onrender.com` address Render gives you.
 
-Or set it up by hand as a **Web Service**: Runtime Node, Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/api/health`, and environment variables `NODE_VERSION=22`, `DATABASE_URL` (Neon connection string) and `SECRET` (any long random text).
+Or set it up by hand as a **Web Service**: Runtime Node, Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/api/health`, and environment variables `NODE_VERSION=22`, `DATABASE_URL` (Neon connection string), `SECRET` (any long random text), and for password reset emails `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` (see [Forgot password](#forgot-password)).
 
 **About saved data:** everything is stored in Neon, so sign-ups, jobs and chats survive deploys and restarts, even on Render's free plan. Free Render services sleep after about 15 minutes idle, so the first visit after a break takes up to a minute.
+
+## Forgot password
+
+Log in → **Forgot password?** → enter the email → type the **6-digit code** from the email → choose a new password.
+
+- The code expires in 10 minutes, works once, and is thrown away after 5 wrong tries.
+- It's stored as a salted scrypt hash (table `reset_codes`), like passwords.
+- The answer is the same whether or not the email has an account, and each account gets at most one email a minute.
+
+Emails are sent from your own Gmail through a small **Google Apps Script relay** ([`server/gmail-relay.gs`](server/gmail-relay.gs)).
+The server calls it over HTTPS, which works on Render's free plan (Render blocks normal SMTP email). A normal Gmail account can send about 100 emails a day.
+
+1. Go to [script.google.com](https://script.google.com) → **New project**, name it `DrukLink relay`, and replace the code with `server/gmail-relay.gs`. Save.
+2. **Project Settings** (gear) → **Script Properties** → add `RELAY_SECRET` with the same value as `GMAIL_RELAY_SECRET` in `server/.env`.
+3. Back in the editor, pick `testSend` → **Run** → allow the permissions. You get a test email.
+4. **Deploy → New deployment** → type **Web app**, *Execute as* **Me**, *Who has access* **Anyone** → **Deploy** → copy the URL ending in `/exec`.
+5. Put it in `server/.env` as `GMAIL_RELAY_URL`. On Render, add `GMAIL_RELAY_URL` and `GMAIL_RELAY_SECRET` under your service → **Environment**.
+
+Changed the script later? **Deploy → Manage deployments → edit → Version: New version**, so the same URL runs the new code.
+Without the relay set up, the server prints the code in its console (or in Render's **Logs**) instead of emailing it.
 
 ## Demo accounts
 
@@ -76,6 +96,7 @@ All names, registration numbers and payments are made up. Payment is simulated: 
 | `notifications` | the bell list | `to_id` → users |
 | `activity` | job views, saves and applies (for the charts) | `user_id` → users |
 | `chat_seen` | when each person last opened each chat | `user_id` → users |
+| `reset_codes` | open "forgot password" codes (hashed code, expiry, wrong tries) | `user_id` → users |
 
 All foreign keys use `ON DELETE CASCADE`, so deleting a job also deletes its applications.
 

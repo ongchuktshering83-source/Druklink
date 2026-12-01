@@ -21,4 +21,10 @@ services:
       # Neon connection string. sync: false = Render asks you for it (it's secret, so it's not in this file)
       - key: DATABASE_URL
         sync: false
+      # "Forgot password?" codes are emailed from your Gmail through a Google Apps Script relay (server/gmail-relay.gs).
+      # The relay's web app URL (ends in /exec) and the shared secret. Leave empty and codes only appear in Render's logs.
+      - key: GMAIL_RELAY_URL
+        sync: false
+      - key: GMAIL_RELAY_SECRET
+        sync: false
     # All data lives in Neon, so the free plan (no disk) keeps sign-ups, jobs and chats across deploys and restarts.

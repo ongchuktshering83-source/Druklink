@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, KeyRound } from 'lucide-react'
-import { useStore, go } from '../store'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Eye, EyeOff, KeyRound, MailCheck } from 'lucide-react'
+import { useStore, go, api } from '../store'
 import { COLLEGES, HIRERS, LOCATIONS } from '../data'
 import { Logo, Field, Seg, Avatar } from '../ui'
 import { Ring, JobFace } from '../fx'
@@ -11,6 +11,7 @@ const PEOPLE = [['Pema Lhamo', 'Thimphu', 'React, CSS', '1 yr experience'], ['Ka
 export default function Auth({ route }) {
   const { act, jobs } = useStore()
   const signup = route.startsWith('/signup'), hiring = route.endsWith('provider'), role = hiring ? 'provider' : 'seeker'
+  const forgot = route.startsWith('/forgot')
   const [f, setF] = useState({ name: '', email: '', pw: '', pw2: '', college: '', kind: 'company', regNo: '', tpn: '', dz: 'Thimphu', key: '' })
   const [err, setErr] = useState(''), [see, setSee] = useState(false), [busy, setBusy] = useState(false), [askKey, setAskKey] = useState(false)
   const up = k => e => { setF({ ...f, [k]: e.target.value }); setErr('') }
@@ -40,6 +41,7 @@ export default function Auth({ route }) {
       </div>
       <main className="auth-r">
         <a className="lnk back" href="#/"><ArrowLeft size={17} />Home</a>
+        {forgot ? <ForgotBox role={role} /> :
         <div className="auth-box">
           <h2>{signup ? 'Make your move' : 'Good to see you'}</h2>
           <Seg label="Account type" items={[['seeker', "I'm looking for work"], ['provider', "I'm hiring"]]} value={role} onChange={r => swap(signup ? 'signup' : 'login', r)} />
@@ -54,6 +56,7 @@ export default function Auth({ route }) {
             </fieldset>}
             <Field label="Email"><input id="a-email" type="email" required value={f.email} onChange={up('email')} placeholder="ugyen@gmail.com" autoComplete="email" /></Field>
             <Field label="Password" hint={signup ? 'At least 8 characters. Stored securely (hashed) on the server.' : undefined}><span className="pw"><input id="a-pw" type={see ? 'text' : 'password'} required minLength={8} value={f.pw} onChange={up('pw')} placeholder="At least 8 characters" autoComplete={signup ? 'new-password' : 'current-password'} /><button type="button" className="icon" onClick={() => setSee(!see)} aria-label={see ? 'Hide password' : 'Show password'}>{see ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></Field>
+            {!signup && <button type="button" className="lnk forgot-l" onClick={() => { setErr(''); go('/forgot/' + role) }}>Forgot password?</button>}
             {signup && <Field label="Confirm password" hint={mismatch ? <span className="err">Passwords don't match yet</span> : undefined}><input id="a-pw2" type={see ? 'text' : 'password'} required minLength={8} value={f.pw2} onChange={up('pw2')} aria-invalid={mismatch || undefined} placeholder="Type it again" autoComplete="new-password" /></Field>}
             {!signup && hiring && (askKey
               ? <Field label="Guest passkey" hint="You got it when you picked a plan."><span className="pw"><KeyRound className="pw-ic" size={18} /><input id="a-key" required value={f.key} onChange={up('key')} placeholder="DL-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} style={{ paddingLeft: 44, textTransform: 'uppercase' }} /></span></Field>
@@ -62,8 +65,63 @@ export default function Auth({ route }) {
             <button className="btn full" disabled={busy}>{busy ? 'One moment…' : signup ? (guest ? 'Create guest account' : 'Create my account') : 'Log in'}</button>
           </form>
           <button className="lnk" onClick={() => swap(signup ? 'login' : 'signup', role)}>{signup ? 'Already have an account? Log in' : 'New here? Create an account'}</button>
-        </div>
+        </div>}
       </main>
+    </div>
+  )
+}
+
+// Forgot password in three steps on one page: email → 6-digit code from the email → new password
+function ForgotBox({ role }) {
+  const { act } = useStore()
+  const [step, setStep] = useState('email'), [email, setEmail] = useState(''), [code, setCode] = useState('')
+  const [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [see, setSee] = useState(false)
+  const [err, setErr] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [wait, setWait] = useState(0)
+  // "Send a new code" unlocks after a minute (the server sends at most one email a minute)
+  useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t) }, [wait])
+  const run = async fn => { if (busy) return; setBusy(true); setErr(''); try { await fn() } catch (x) { setErr(x.message) } setBusy(false) }
+  const send = () => run(async () => { setMsg((await api('/auth/forgot', { email: email.trim() })).message); setCode(''); setStep('code'); setWait(60) })
+  const verify = () => run(async () => { await api('/auth/reset/verify', { email: email.trim(), code }); setStep('password') })
+  const save = () => run(async () => {
+    if (pw !== pw2) throw new Error("The two passwords don't match.")
+    const d = await api('/auth/reset', { email: email.trim(), code, password: pw })
+    act.say('Password changed. Log in with your new password.'); go('/login/' + d.role)
+  })
+  const onSubmit = f => e => { e.preventDefault(); f() }
+  const mismatch = pw2 && pw !== pw2
+  return (
+    <div className="auth-box">
+      <h2>{step === 'password' ? 'Choose a new password' : 'Forgot your password?'}</h2>
+      {step === 'email' && <>
+        <p className="auth-sub">Enter the email you signed up with. We'll email you a 6-digit code.</p>
+        <form onSubmit={onSubmit(send)}>
+          <Field label="Email"><input id="f-email" type="email" required value={email} onChange={e => { setEmail(e.target.value); setErr('') }} placeholder="ugyen@gmail.com" autoComplete="email" autoFocus /></Field>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn full" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
+        </form>
+      </>}
+      {step === 'code' && <>
+        <p className="auth-msg" role="status"><MailCheck size={22} />{msg}</p>
+        <form onSubmit={onSubmit(verify)}>
+          <Field label="6-digit code" hint="It expires in 10 minutes."><input id="f-code" className="otp" required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} title="The 6 numbers from the email" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setErr('') }} placeholder="••••••" autoFocus /></Field>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn full" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Continue'}</button>
+        </form>
+        <div className="otp-row">
+          <button className="lnk" onClick={() => { setStep('email'); setErr('') }}>Change email</button>
+          <button className="lnk" disabled={busy || wait > 0} onClick={send}>{wait ? `Send a new code in ${wait}s` : 'Send a new code'}</button>
+        </div>
+      </>}
+      {step === 'password' && <>
+        <p className="auth-sub">For {email.trim()}</p>
+        <form onSubmit={onSubmit(save)}>
+          <Field label="New password" hint="At least 8 characters."><span className="pw"><input id="r-pw" type={see ? 'text' : 'password'} required minLength={8} value={pw} onChange={e => { setPw(e.target.value); setErr('') }} placeholder="At least 8 characters" autoComplete="new-password" autoFocus /><button type="button" className="icon" onClick={() => setSee(!see)} aria-label={see ? 'Hide password' : 'Show password'}>{see ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></Field>
+          <Field label="Confirm new password" hint={mismatch ? <span className="err">Passwords don't match yet</span> : undefined}><input id="r-pw2" type={see ? 'text' : 'password'} required minLength={8} value={pw2} onChange={e => { setPw2(e.target.value); setErr('') }} aria-invalid={mismatch || undefined} placeholder="Type it again" autoComplete="new-password" /></Field>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn full" disabled={busy}>{busy ? 'Saving…' : 'Save new password'}</button>
+        </form>
+      </>}
+      <button className="lnk" onClick={() => go('/login/' + role)}><ArrowLeft size={16} />Back to log in</button>
     </div>
   )
 }

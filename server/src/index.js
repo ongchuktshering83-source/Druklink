@@ -5,8 +5,10 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { Op, UniqueConstraintError, ValidationError } from 'sequelize'
 import { connect, resetDemo, DATA_DIR } from './db.js'
-import { sequelize, User, Job, Application, Message, Notification, Activity, ChatSeen } from './models/index.js'
+import crypto from 'node:crypto'
+import { sequelize, User, Job, Application, Message, Notification, Activity, ChatSeen, ResetCode } from './models/index.js'
 import { hash, check, initSecret, userIdOf, setSession, newPasskey, normKey } from './auth.js'
+import { sendMail, resetEmail, mailReady } from './mail.js'
 import { COLLEGES, HIRERS, PLANS, PAY_APPS, LOCATIONS, CATEGORIES, TYPES, STAGES } from '../../shared/constants.js'
 import { contactsOf } from '../../shared/chat.js'
 
@@ -143,6 +145,64 @@ app.post('/api/auth/signup', r(async (req, res) => {
 }))
 
 app.post('/api/auth/logout', r(async (req, res) => { setSession(req, res, null); res.json({ state: await view(null) }) }))
+
+// ---------- forgot password ----------
+// 1. /forgot emails a 6-digit code. 2. /reset/verify checks it (so the page can move on). 3. /reset checks it again and sets the new password.
+const CODE_MINUTES = 10, MAX_TRIES = 5
+
+app.post('/api/auth/forgot', r(async (req, res) => {
+  limit(req)
+  const email = str(req.body.email, 120)
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw fail(400, 'Enter a valid email.')
+  // the same answer whether or not the account exists, so this can't be used to find out who has an account
+  const answer = { ok: true, message: `If ${email} has a DrukLink account, we've sent a 6-digit code to it. Check your inbox and spam folder.` }
+  const u = await User.findOne({ where: byEmail(email) })
+  if (!u) return res.json(answer)
+  const now = Date.now(), last = await ResetCode.findByPk(u.id)
+  if (last && now - last.createdAt < 60e3) return res.json(answer) // one email a minute per account
+  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0')
+  await ResetCode.upsert({ userId: u.id, codeHash: hash(code), expiresAt: now + CODE_MINUTES * 60e3, createdAt: now, tries: 0 }) // a new code replaces the old one
+  try { await sendMail({ to: u.email, name: u.name, ...resetEmail(u.name, code, CODE_MINUTES) }) }
+  catch (e) { console.error('Could not send the reset email:', e.message); await ResetCode.destroy({ where: { userId: u.id } }); throw fail(502, "We couldn't send the email just now. Try again in a few minutes.") }
+  res.json(answer)
+}))
+
+// checks email + code; every guess uses up one of the 5 tries before it is checked (saved at once, never rolled back)
+async function checkCode(req) {
+  const email = str(req.body.email, 120), code = String(req.body.code || '').replace(/\D/g, '')
+  const u = email && await User.findOne({ where: byEmail(email) })
+  const row = u && await ResetCode.findByPk(u.id)
+  if (!row || row.expiresAt <= Date.now()) throw fail(400, 'This code has expired. Ask for a new one.')
+  // count the try in one UPDATE, so guesses sent at the same time can't all see the same count
+  const [rows] = await sequelize.query('UPDATE reset_codes SET tries = tries + 1 WHERE user_id = :id RETURNING tries', { replacements: { id: u.id } })
+  const tries = rows[0]?.tries ?? MAX_TRIES + 1
+  if (tries > MAX_TRIES) { await ResetCode.destroy({ where: { userId: u.id } }); throw fail(400, 'Too many wrong codes. Ask for a new one.') }
+  if (code.length !== 6 || !check(code, row.codeHash)) {
+    const left = MAX_TRIES - tries
+    if (left <= 0) { await ResetCode.destroy({ where: { userId: u.id } }); throw fail(400, 'Too many wrong codes. Ask for a new one.') }
+    throw fail(400, `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.`)
+  }
+  // right code: give the try back, so checking it and then saving the password don't use up two
+  await sequelize.query('UPDATE reset_codes SET tries = tries - 1 WHERE user_id = :id', { replacements: { id: u.id } })
+  return u
+}
+
+app.post('/api/auth/reset/verify', r(async (req, res) => { limit(req); await checkCode(req); res.json({ ok: true }) }))
+
+app.post('/api/auth/reset', r(async (req, res) => {
+  limit(req)
+  const password = String(req.body.password || '')
+  if (password.length < 8) throw fail(400, 'Use at least 8 characters for your password.')
+  const u = await checkCode(req)
+  // the code works once: only the request that deletes it may change the password
+  const role = await sequelize.transaction(async transaction => {
+    if (!(await ResetCode.destroy({ where: { userId: u.id }, transaction }))) throw fail(400, 'This code has expired. Ask for a new one.')
+    await u.update({ password: hash(password) }, { transaction })
+    return u.role
+  })
+  // not logged in automatically: guests with a plan still need their passkey, so everyone logs in as usual
+  setSession(req, res, null); res.json({ ok: true, role })
+}))
 
 // ---------- reading ----------
 app.get('/api/health', r(async (req, res) => { await sequelize.query('SELECT 1'); res.json({ ok: true }) }))
@@ -303,6 +363,7 @@ if (fs.existsSync(path.join(CLIENT, 'index.html'))) {
 try {
   await connect()
   console.log('Connected to PostgreSQL')
+  if (!mailReady()) console.log('Email is off (no GMAIL_RELAY_URL / GMAIL_RELAY_SECRET): password reset codes are printed here instead of emailed.')
 } catch (e) {
   console.error('Could not connect to the database:', e.message)
   process.exit(1)
