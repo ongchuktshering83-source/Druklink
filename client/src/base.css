@@ -1,84 +1,162 @@
+/* FILE: client/src/base.css. PURPOSE: the base look used everywhere: colours, fonts, buttons, form fields, dialogs, toasts and the swipe cards. */
 /* Layout idea: full-bleed night scenes with one object each, quiet type, hairline surfaces. */
+/* :root holds saved values called CSS variables (--name: value); the rest of the file reuses them by writing var(--name) */
 :root {
+  /* background colours: almost-black ink, three navy blues, and orange */
   --ink: #020b24; --navy: #041640; --navy2: #00205f; --navy3: #0a3285; --orange: #ff6b00;
+  /* text and accent colours: platinum (main text), two greys, gold, blue, green (ok) and red (bad) */
   --plat: #e8ecf4; --grey: #9aa7c0; --grey2: #66738f; --gold: #ffc000; --blue: #7ba2ff; --ok: #7fd6ae; --bad: #f08f8f;
+  /* thin border colours (light blue, mostly see-through) */
   --line: rgba(174, 194, 236, .14); --line2: rgba(174, 194, 236, .28);
+  /* the font: Archivo, with fallbacks if it doesn't load */
   --f: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  /* --gut = page side padding (at least 20px, more on phones with a notch); --ease = a smooth animation curve */
   --gut: max(20px, env(safe-area-inset-left, 0px)); --ease: cubic-bezier(.2, .7, .2, 1);
+  /* tell the browser this is a dark design (dark scrollbars and form controls) */
   color-scheme: dark;
 }
+/* on screens 900px and wider, use 48px side padding */
 @media (min-width: 900px) { :root { --gut: 48px } }
+/* width/height include padding and border (makes sizes predictable) */
 *, *::before, *::after { box-sizing: border-box }
+/* page background; stop phones enlarging text on their own */
 html { background: var(--ink); -webkit-text-size-adjust: 100% }
+/* while a dialog is open the page behind can't scroll */
 html.locked { overflow: hidden }
+/* body: no margin, dark background, light text, 16px font with comfortable line height */
 body { margin: 0; background: var(--ink); color: var(--plat); font: 400 16px/1.55 var(--f); -webkit-font-smoothing: antialiased }
+/* remove the browser's default spacing on headings, paragraphs and lists */
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0 }
+/* no bullet points on lists */
 ul, ol { list-style: none }
+/* headings: semi-bold, tight lines, slightly wide letters, balanced line breaks */
 h1, h2, h3 { font-weight: 560; line-height: 1.1; letter-spacing: -.018em; font-stretch: 112%; text-wrap: balance }
+/* form controls use the same font and colour as the page */
 button, input, select, textarea { font: inherit; color: inherit }
+/* buttons start with no browser styling */
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit }
+/* links: same colour as the text, no underline */
 a { color: inherit; text-decoration: none }
+/* small text: 13px and grey */
 small { font-size: 13px; color: var(--grey) }
+/* a gold outline shows which element has keyboard focus (accessibility) */
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+/* selected text: gold background */
 ::selection { background: var(--gold); color: var(--ink) }
+/* .mut = muted grey text; .num = digits of equal width (numbers don't jump when they change) */
 .mut { color: var(--grey) } .num { font-variant-numeric: tabular-nums }
+/* .wrap = centred content, at most 1360px wide, with side padding */
 .wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: var(--gut) }
+/* .row = items in a row that wrap onto the next line; .row.end = pushed to the right */
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } .row.end { justify-content: flex-end }
+/* the logo link */
 .logo { display: inline-flex; gap: 10px; align-items: center; font-weight: 600; font-stretch: 125%; letter-spacing: .13em; font-size: 14px }
+/* .btn = the main pill-shaped button (light background, dark text), with smooth hover changes */
 .btn { display: inline-flex; gap: 9px; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 99px; background: var(--plat); color: var(--ink); font-weight: 600; font-size: 15px; white-space: nowrap; border: 1px solid transparent; transition: background .25s, color .25s, border-color .25s, transform .25s var(--ease) }
+/* button hover lifts it 1px; pressing it shrinks it slightly */
 .btn:hover { background: #fff; transform: translateY(-1px) } .btn:active { transform: scale(.97) }
+/* .btn.ghost = a see-through button with a border; it fills in on hover */
 .btn.ghost { background: rgba(160, 186, 240, .07); color: var(--plat); border-color: var(--line2) } .btn.ghost:hover { background: var(--plat); color: var(--ink) }
+/* small button, full-width button, and red (danger) button */
 .btn.sm { min-height: 42px; padding: 0 18px; font-size: 14px } .btn.full { width: 100% } .btn.bad { background: var(--bad) }
+/* disabled buttons are faded and can't be clicked */
 .btn:disabled { opacity: .45; cursor: default; transform: none }
+/* .icon = a round 44px icon button; when it's 'pressed' (e.g. a saved bookmark) it turns gold */
 .icon { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--grey); flex: none; transition: .2s } .icon:hover { color: var(--plat); background: rgba(160, 186, 240, .1) } .icon[aria-pressed=true] { color: var(--gold) }
+/* the small gold number badge on an icon button (e.g. unread count) */
 .icon b { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold); color: var(--ink); font-size: 11px; line-height: 18px; text-align: center }
+/* .lnk = a text link styled button */
 .lnk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--grey); font-size: 15px; transition: color .2s } .lnk:hover { color: var(--plat) }
+/* .more = a gold 'see more' link whose arrow slides right on hover */
 .more { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; color: var(--gold) } .more svg { transition: transform .3s var(--ease) } .more:hover svg { transform: translateX(5px) }
+/* .avatar = the rounded square with initials, with a blue colour fade */
 .avatar { display: inline-grid; place-items: center; flex: none; border-radius: 30%; font-weight: 600; letter-spacing: .02em; color: var(--plat); background: linear-gradient(145deg, #2b4785, #142752); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16) }
+/* two other avatar colours (grey and gold-brown), picked from the name */
 .avatar.t1 { background: linear-gradient(145deg, #58647e, #262f45) } .avatar.t2 { background: linear-gradient(145deg, #85744f, #3a3527) }
+/* .tag and .status = small rounded labels */
 .tag, .status { display: inline-block; padding: 3px 11px; border-radius: 99px; border: 1px solid var(--line2); font-size: 13px; color: var(--plat); white-space: nowrap }
+/* status colours: blue default; green for open/accepted; gold for interview/shortlisted; grey for rejected/closed */
 .status { border-color: transparent; background: rgba(123, 162, 255, .14); color: #b4c9ff } .s-live, .s-accepted { background: rgba(127, 214, 174, .14); color: var(--ok) } .s-interview, .s-shortlisted { background: rgba(255, 192, 0, .15); color: var(--gold) } .s-rejected, .s-closed { background: rgba(154, 167, 192, .13); color: var(--grey) }
+/* .tilt = cards that tilt in 3D toward the mouse (the angles come from JavaScript) */
 .tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s var(--ease); transform-style: preserve-3d; position: relative }
+/* .reveal = fade/slide in when scrolled into view (.pre = still hidden) */
 .reveal { transition: opacity .9s var(--ease), transform .9s var(--ease) } .reveal.pre { opacity: 0; transform: translateY(40px) }
 
+/* .field = a label with its input below; grey label and hint text */
 .field { display: grid; gap: 8px; min-width: 0 } .field > span { font-size: 14px; color: var(--grey) } .field small { color: var(--grey) }
+/* text inputs, dropdowns and text areas: dark rounded boxes with a thin border */
 .field input, .field select, .field textarea, .filt select, .pick, .thread input { width: 100%; min-height: 50px; padding: 12px 16px; border-radius: 13px; background: rgba(9, 20, 46, .8); border: 1px solid var(--line); transition: border-color .2s; min-width: 0 }
+/* text areas can be resized up/down; placeholder text colour; dropdown option background */
 .field textarea { resize: vertical } input::placeholder, textarea::placeholder { color: #7f8cab } select option { background: var(--navy) }
+/* a focused input gets a blue border instead of the browser outline */
 :is(.field, .filt, .thread) :is(input, select, textarea):focus, .pick:focus { border-color: var(--blue); outline: none }
+/* .pw = password box with the eye button inside on the right */
 .pw { position: relative; display: block } .pw .icon { position: absolute; right: 4px; top: 3px } .pw input { padding-right: 52px }
+/* forms stack their fields with an 18px gap */
 form { display: grid; gap: 18px }
+/* .two-c = fields side by side (one column on narrow screens) */
 .two-c { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 18px }
+/* .err = red error text */
 .err { color: var(--bad); font-size: 14px }
+/* .seg = the pill-shaped switch (e.g. looking for work / hiring); the selected button turns blue */
 .seg { display: inline-flex; max-width: 100%; padding: 4px; border-radius: 99px; background: rgba(9, 20, 46, .8); border: 1px solid var(--line) } .seg button { flex: 1; min-height: 40px; padding: 0 18px; border-radius: 99px; text-align: center; color: var(--grey); font-size: 14px; white-space: nowrap; transition: .25s } .seg button[aria-pressed=true] { background: var(--navy3); color: #fff }
+/* .chips = small rounded filter buttons; the selected one is filled white */
 .chips { display: flex; flex-wrap: wrap; gap: 8px } .chips button { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); color: var(--grey); font-size: 14px; white-space: nowrap; transition: .2s } .chips button:hover { border-color: var(--line2); color: var(--plat) } .chips button[aria-pressed=true] { background: var(--plat); color: var(--ink); border-color: var(--plat) }
+/* .empty = the centred dashed box shown when a list is empty */
 .empty { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 60px 20px; border: 1px dashed var(--line2); border-radius: 24px } .empty p { color: var(--grey) }
 
+/* dialog.sheet = the pop-up dialog box: dark, rounded, scrolls inside if tall, with a big shadow */
 dialog.sheet { border: 1px solid var(--line); padding: 0; color: var(--plat); background: #0a1632; border-radius: 26px; width: min(540px, calc(100vw - 32px)); max-height: 86dvh; overflow: auto; overscroll-behavior: contain; box-shadow: 0 40px 120px rgba(0, 0, 0, .6) }
+/* the dark blurred background behind a dialog; dialogs pop in */
 dialog.sheet::backdrop { background: rgba(2, 6, 16, .68); backdrop-filter: blur(6px) } dialog[open] { animation: pop .4s var(--ease) }
+/* dialog.side = a panel that slides in from the right, full height */
 dialog.side { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(480px, 100vw); border-radius: 26px 0 0 26px } dialog.side[open] { animation: slide .45s var(--ease) }
+/* the inside of a dialog: padding, and the header with the title and close button */
 .sheet-in { display: grid; gap: 22px; padding: 24px 28px max(32px, env(safe-area-inset-bottom, 0px)) } .sheet-in > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-right: -10px } .sheet-in > header h2 { font-size: 17px; font-stretch: 100% }
+/* on phones, side panels come up from the bottom instead (a bottom sheet) */
 @media (max-width: 640px) { dialog.side { margin: auto 0 0; width: 100vw; max-width: 100vw; height: auto; max-height: 90dvh; border-radius: 26px 26px 0 0 } dialog.side[open] { animation-name: rise } .sheet-in { padding-inline: 20px } }
+/* the animations: pop (fade + grow in), slide (from the right), rise (from the bottom) */
 @keyframes pop { from { opacity: 0; transform: scale(.95) translateY(16px) } } @keyframes slide { from { transform: translateX(100%) } } @keyframes rise { from { transform: translateY(100%) } }
+/* .detail = the job details layout */
 .detail { display: grid; gap: 18px } .detail h2 { font-size: 26px } .detail > h3 { font-size: 16px; margin-top: 8px } .detail > p { color: #c3cde0 }
+/* .detail-top = avatar next to title and company */
 .detail-top { display: flex; gap: 14px; align-items: center; min-width: 0 } .detail-top > :nth-child(2) { min-width: 0; flex: 1 }
+/* .facts = the place / pay / date list with gold icons and lines above and below */
 .facts { display: grid; gap: 1px; border-block: 1px solid var(--line); padding-block: 8px } .facts li { display: flex; gap: 12px; align-items: center; padding: 8px 0 } .facts svg { color: var(--gold) } .facts em { font-style: normal; color: var(--grey) }
+/* .ticks = the requirements list with a small gold dash before each item */
 .ticks { display: grid; gap: 10px; color: #c3cde0 } .ticks li { padding-left: 20px; position: relative } .ticks li::before { content: ""; position: absolute; left: 0; top: .68em; width: 9px; height: 1px; background: var(--gold) }
+/* .detail-act = the Apply / Save buttons, which stay visible at the bottom while scrolling */
 .detail-act { display: flex; gap: 10px; position: sticky; bottom: 0; padding-block: 12px; background: linear-gradient(transparent, #0a1632 30%) } .detail-act .btn:first-child { flex: 1 }
+/* .toasts = the area at the bottom of the screen where pop-up messages appear */
 .toasts { border: 0; background: none; margin: 0; padding: 0; width: 100%; height: auto; color: inherit; overflow: visible; position: fixed; inset: auto 0 max(28px, env(safe-area-inset-bottom, 0px)); place-items: center; pointer-events: none; z-index: 90; padding-inline: 20px }
+/* it only shows while the pop-up box is open */
 .toasts:popover-open { display: grid }
+/* .toast = one message: a light pill with a shadow; red when it's an error */
 .toast { display: flex; gap: 10px; align-items: center; padding: 13px 22px; border-radius: 99px; background: var(--plat); color: var(--ink); font-weight: 560; font-size: 15px; box-shadow: 0 14px 50px rgba(0, 0, 0, .5); animation: pop .4s var(--ease) } .toast.bad { background: var(--bad) }
+/* on phones, lift the toasts above the bottom tab bar */
 @media (max-width: 860px) { .toasts { bottom: 96px } }
 
 /* swipe deck */
+/* the deck: up to 400px wide, centred */
 .deck { display: grid; gap: 26px; width: 100%; max-width: 400px; margin-inline: auto; border-radius: 30px } .deck:focus-visible { outline-offset: 14px }
+/* the area the cards are stacked in, set up for 3D (things further away look smaller) */
 .deck-stage { position: relative; height: 440px; perspective: 1300px; transform-style: preserve-3d }
+/* .swipe = one job card: blue colour fade, rounded corners, shadow */
 .swipe { display: flex; flex-direction: column; gap: 22px; padding: 28px; border-radius: 30px; border: 1px solid var(--line2); background: linear-gradient(160deg, #1d3468, #0d1c40 55%, #0a1633); box-shadow: 0 30px 70px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12) }
+/* cards in the deck sit on top of each other; the top card (k0) shows a grab cursor */
 .deck .swipe { position: absolute; inset: 0; user-select: none; touch-action: pan-y; transition: transform .5s var(--ease), opacity .5s } .swipe.k0 { cursor: grab } .swipe.k0:active { cursor: grabbing }
+/* the 2nd and 3rd cards sit lower, further back and slightly turned, so it looks like a stack */
 .swipe.k1 { transform: translate3d(0, 42px, -90px) rotateZ(3deg) } .swipe.k2 { transform: translate3d(0, 84px, -180px) rotateZ(-3deg); opacity: .7 }
+/* card header and footer rows, the big title, the description cut to 4 lines, and the gold salary */
 .swipe-top, .swipe-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px } .swipe h3 { font-size: 32px; overflow-wrap: anywhere; margin-top: 4px } .swipe-txt { color: #c0cbe2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden } .swipe-foot { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line) } .swipe-foot strong { font-size: 21px; color: var(--gold); font-weight: 560 }
+/* the SAVE (gold, left) and SKIP (right) stamps; their visibility comes from --yes/--no set while dragging */
 .stamp { position: absolute; top: 34px; z-index: 2; padding: 5px 18px; border-radius: 10px; border: 2px solid; font-weight: 700; font-size: 22px; pointer-events: none } .stamp.yes { left: 28px; color: var(--gold); opacity: var(--yes, 0); transform: rotate(-10deg); background: var(--navy) } .stamp.no { right: 28px; color: var(--plat); opacity: var(--no, 0); transform: rotate(10deg); background: var(--navy) }
+/* the Skip / counter / Save row under the deck */
 .deck-btns { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; margin-top: 28px }
+/* if the user asked for reduced motion, turn off animations and tilting */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important } .tilt { transform: none } }
 /* server status */
+/* .boot = the empty full-height screen while the first data loads */
 .boot { min-height: 100dvh }
+/* .offline = the red bar at the top when the server can't be reached */
 .offline { position: fixed; top: 0; left: 0; right: 0; z-index: 95; margin: 0; padding: 10px 16px; text-align: center; font-size: 14px; background: var(--bad); color: var(--ink) }
